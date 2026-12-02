@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>우리의 장소 · 수 & 유나</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .tools{display:flex;gap:8px;margin:12px 0 10px}
+  .tools .input{flex:1}
+  .sort{height:46px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;flex:0 0 auto}
+  .pl h3{font-size:19px;margin:0;line-height:1.35;word-break:keep-all}
+  .pl .meta{font-size:14px;color:var(--sub);margin-top:2px}
+  .pl .stars{color:var(--red);letter-spacing:1px;font-size:15px;margin-top:4px}
+  .pl .memo{font-size:15px;margin-top:8px;white-space:pre-wrap;word-break:keep-all}
+  .pl .acts{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .pl .acts a,.pl .acts button{height:36px;padding:0 12px;border-radius:10px;background:var(--bg);font-size:14px;display:inline-flex;align-items:center;gap:4px}
+  .pl .acts .go{background:var(--red-soft);color:var(--red);font-weight:500}
+  .pl .by{font-size:12px;color:#b0b0b0;margin-left:auto;align-self:center}
+  .rate{display:flex;gap:4px}
+  .rate button{width:44px;height:44px;font-size:26px;color:#d8d8d8;border-radius:10px}
+  .rate button.on{color:var(--red)}
+  .sync{font-size:13px;color:var(--sub);margin:0 2px 8px;display:flex;justify-content:space-between;align-items:center}
+  .sync button{color:var(--sub);font-size:13px;padding:6px 8px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <a class="back" href="index.html">‹ 홈</a>
+  <h1>우리의 장소<small id="cnt"></small></h1>
+</div>
+
+<div class="wrap">
+  <div class="seg" id="tabs">
+    <button data-t="visited" class="on">📍 가봤던 곳</button>
+    <button data-t="wish">✨ 가고 싶은 곳</button>
+  </div>
+  <div class="tools">
+    <input class="input" id="q" placeholder="장소·지역·메모 검색" autocomplete="off">
+    <select class="sort" id="sort">
+      <option value="date">날짜순</option>
+      <option value="new">추가순</option>
+      <option value="rate">별점순</option>
+    </select>
+  </div>
+  <div class="sync" id="sync"></div>
+  <div id="list"></div>
+</div>
+
+<button class="fab" id="addBtn" aria-label="장소 추가" style="display:none">+</button>
+<div class="dim" id="dim"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2 id="sTitle">장소 추가</h2>
+  <div class="field">
+    <div class="seg" id="fType">
+      <button data-t="visited" class="on">가봤던 곳</button>
+      <button data-t="wish">가고 싶은 곳</button>
+    </div>
+  </div>
+  <div class="field"><label>장소 이름</label><input id="fName" placeholder="예: 미케 비치"></div>
+  <div class="field"><label>지역</label><input id="fArea" placeholder="예: 다낭, 베트남"></div>
+  <div class="field row">
+    <div><label id="lDate">다녀온 날</label><input id="fDate" type="date"></div>
+  </div>
+  <div class="field" id="rateField"><label>별점</label><div class="rate" id="fRate"></div></div>
+  <div class="field"><label>메모</label><textarea id="fMemo" placeholder="예: 해 질 녘에 가면 예뻐요. 근처 해산물 식당 추천"></textarea></div>
+  <div class="field"><label>지도 링크 (선택)</label><input id="fLink" type="url" placeholder="구글 지도 공유 링크를 붙여넣기" inputmode="url"></div>
+  <div class="btns">
+    <button class="btn del" id="delBtn">삭제</button>
+    <button class="btn sec" id="cancelBtn">취소</button>
+    <button class="btn pri" id="saveBtn">저장</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script>
+{
+  const CACHE = 'su-yuna-places-cache';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+  let places = (() => { try{ return JSON.parse(localStorage.getItem(CACHE)) || []; }catch(e){ return []; } })();
+  let tab = 'visited', query = '', editing = null, fType = 'visited', fRate = 0, loading = false, loaded = false;
+
+  function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
+  function cache(){ try{ localStorage.setItem(CACHE, JSON.stringify(places)); }catch(e){} }
+  function armed(btn, label){
+    if(btn.dataset.armed === '1'){ clearTimeout(btn._t); btn.dataset.armed=''; btn.textContent = btn._o; return true; }
+    btn._o = btn.textContent; btn.dataset.armed = '1'; btn.textContent = label;
+    btn._t = setTimeout(()=>{ btn.dataset.armed=''; btn.textContent = btn._o; }, 3000); return false;
+  }
+  const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+  const mapUrl = p => p.link && /^https?:\/\//i.test(p.link) ? p.link : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.name, p.area].filter(Boolean).join(' '));
+
+  // ---- 로그인 화면 ----
+  function gate(){
+    const u = Auth.user();
+    $('#addBtn').style.display = u ? 'grid' : 'none';
+    if(!Auth.configured){
+      $('#list').innerHTML = `<div class="gate"><b>⚙️</b><p>구글 연결 설정 전이에요.<br>안내서대로 config.js를 채우면 사용할 수 있어요.</p></div>`;
+      $('#sync').textContent = ''; return false;
+    }
+    if(!u){
+      $('#list').innerHTML = `<div class="gate"><b>🔒</b><p>우리 둘만 볼 수 있는 공간이에요.<br>등록된 구글 계정으로 로그인해 주세요.</p><div class="gbtn" id="gbtn"></div></div>`;
+      $('#sync').textContent = ''; Auth.renderButton($('#gbtn')); return false;
+    }
+    return true;
+  }
+
+  async function load(){
+    if(!gate() || loading) return;
+    loading = true; renderSync('<span class="spin"></span>불러오는 중');
+    try{
+      places = await Auth.api('places.list'); cache(); loaded = true;
+      render(); renderSync();
+    }catch(e){ toast(Auth.message(e)); renderSync('저장된 목록을 보여주고 있어요'); render(); gate(); }
+    loading = false;
+  }
+  function renderSync(html){
+    $('#sync').innerHTML = `<span>${html || (loaded ? '구글 시트와 연결됨' : '')}</span><button id="reload">↻ 새로고침</button>`;
+    $('#reload').onclick = load;
+  }
+
+  function render(){
+    if(!Auth.user()) return;
+    const v = places.filter(p => p.type === 'visited').length;
+    $('#cnt').textContent = `${v} · ${places.length - v}`;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    const q = norm(query), s = $('#sort').value;
+    const list = places.filter(p => p.type === tab && (!q || norm(p.name + ' ' + p.area + ' ' + p.memo).includes(q)))
+      .sort((a,b) => s === 'rate' ? (b.rating||0) - (a.rating||0)
+                  : s === 'new' ? String(b.created).localeCompare(String(a.created))
+                  : String(b.date||'').localeCompare(String(a.date||'')) || String(b.created).localeCompare(String(a.created)));
+    if(!list.length){
+      $('#list').innerHTML = `<div class="empty"><b>${tab==='visited'?'📍':'✨'}</b>${q ? '찾는 장소가 없어요' : tab==='visited' ? '함께 다녀온 곳을 남겨 보세요' : '같이 가고 싶은 곳을 적어 보세요'}<br>오른쪽 아래 + 버튼</div>`;
+      return;
+    }
+    $('#list').innerHTML = list.map(p => `
+      <div class="card pl" data-id="${esc(p.id)}">
+        <h3>${esc(p.name)}</h3>
+        <div class="meta">${esc([p.area, p.date ? (tab==='visited' ? p.date : p.date + ' 예정') : ''].filter(Boolean).join(' · '))}</div>
+        ${tab==='visited' && Number(p.rating) ? `<div class="stars">${stars(Number(p.rating))}</div>` : ''}
+        ${p.memo ? `<div class="memo">${esc(p.memo)}</div>` : ''}
+        <div class="acts">
+          <a class="go" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">🗺️ 지도</a>
+          ${tab==='wish' ? `<button data-a="done">✓ 다녀왔어요</button>` : ''}
+          <button data-a="edit">수정</button>
+          <span class="by">${esc(p.by||'')}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  // ---- 입력 시트 ----
+  function setType(t){
+    fType = t;
+    document.querySelectorAll('#fType button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    $('#rateField').style.display = t === 'visited' ? '' : 'none';
+    $('#lDate').textContent = t === 'visited' ? '다녀온 날' : '가고 싶은 시기 (선택)';
+  }
+  function setRate(n){ fRate = n; $('#fRate').innerHTML = [1,2,3,4,5].map(i => `<button data-r="${i}" class="${i<=n?'on':''}" aria-label="${i}점">★</button>`).join(''); }
+  function open(p){
+    editing = p || null;
+    $('#sTitle').textContent = p ? '장소 수정' : '장소 추가';
+    setType(p ? p.type : tab);
+    $('#fName').value = p ? p.name : ''; $('#fArea').value = p ? (p.area||'') : '';
+    $('#fDate').value = p && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : '';
+    $('#fMemo').value = p ? (p.memo||'') : ''; $('#fLink').value = p ? (p.link||'') : '';
+    setRate(p ? Number(p.rating)||0 : 0);
+    $('#delBtn').style.display = p ? 'block' : 'none';
+    $('#dim').classList.add('show'); $('#sheet').classList.add('show');
+    if(!p) setTimeout(() => $('#fName').focus(), 260);
+  }
+  function close(){ $('#dim').classList.remove('show'); $('#sheet').classList.remove('show'); if(document.activeElement) document.activeElement.blur(); }
+
+  async function save(rec, msg){
+    const btn = $('#saveBtn'); btn.disabled = true;
+    try{
+      const saved = await Auth.api('places.save', rec);
+      const i = places.findIndex(p => p.id === saved.id);
+      if(i >= 0) places[i] = Object.assign(places[i], saved); else places.push(saved);
+      cache(); close(); tab = saved.type; render(); toast(msg);
+    }catch(e){ toast(Auth.message(e)); gate(); }
+    btn.disabled = false;
+  }
+
+  $('#saveBtn').onclick = () => {
+    const name = $('#fName').value.trim();
+    if(!name){ toast('장소 이름을 적어 주세요'); return; }
+    const rec = {type:fType, name, area:$('#fArea').value.trim(), date:$('#fDate').value, memo:$('#fMemo').value.trim(),
+                 link:$('#fLink').value.trim(), rating: fType === 'visited' ? fRate : ''};
+    if(editing) rec.id = editing.id;
+    save(rec, editing ? '수정했어요' : '추가했어요');
+  };
+  $('#delBtn').onclick = async () => {
+    if(!editing || !armed($('#delBtn'), '한번 더')) return;
+    try{ await Auth.api('places.delete', {id:editing.id}); places = places.filter(p => p.id !== editing.id); cache(); close(); render(); toast('삭제했어요'); }
+    catch(e){ toast(Auth.message(e)); }
+  };
+  $('#cancelBtn').onclick = close; $('#dim').onclick = close;
+  $('#fType').onclick = e => { const b = e.target.closest('button'); if(b) setType(b.dataset.t); };
+  $('#fRate').onclick = e => { const b = e.target.closest('button'); if(b) setRate(Number(b.dataset.r) === fRate ? 0 : Number(b.dataset.r)); };
+  $('#addBtn').onclick = () => open(null);
+  $('#tabs').onclick = e => { const b = e.target.closest('button'); if(b){ tab = b.dataset.t; render(); } };
+  $('#q').oninput = e => { query = e.target.value; render(); };
+  $('#sort').onchange = render;
+  $('#list').onclick = e => {
+    const c = e.target.closest('.card'); if(!c) return;
+    const p = places.find(x => x.id === c.dataset.id); if(!p) return;
+    const a = e.target.closest('[data-a]');
+    if(!a) return;
+    if(a.dataset.a === 'edit') open(p);
+    if(a.dataset.a === 'done'){
+      const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      open(Object.assign({}, p, {type:'visited', date:today}));
+      editing = p; setType('visited');
+    }
+  };
+
+  Auth.onChange(u => { if(u) load(); else gate(); });
+  if(gate()){ render(); load(); }
+}
+</script>
+</body>
+</html>

@@ -6,505 +6,143 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="한베 단어장">
+<meta name="apple-mobile-web-app-title" content="수 & 유나">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>한베 단어장</title>
+<title>수 & 유나</title>
+<link rel="stylesheet" href="app.css">
 <style>
-  :root{
-    --red:#ef404a; --red-soft:#fdecee; --text:#424242; --sub:#8a8a8a;
-    --line:#ececec; --bg:#f7f7f8; --card:#fff;
-    --safe-b:env(safe-area-inset-bottom,0px);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  body{
-    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
-    color:var(--text);background:var(--bg);font-size:16px;line-height:1.5;min-height:100vh;
-  }
-  button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
-  input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
+  .hero{padding:calc(env(safe-area-inset-top,0px) + 28px) 20px 8px;max-width:600px;margin:0 auto}
+  .hero h1{font-size:30px;line-height:1.15;margin:0;letter-spacing:-.5px}
+  .hero h1 b{color:var(--red)}
+  .hero p{margin:6px 0 0;color:var(--sub);font-size:15px}
 
-  header{
-    position:sticky;top:0;z-index:10;background:#fff;
-    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 8px;
-    border-bottom:1px solid var(--line);
-  }
-  .top{display:flex;align-items:center;gap:6px}
-  .title{font-size:19px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .title b{color:var(--red)}
-  .count{font-size:12px;color:var(--sub);margin-left:6px;font-weight:400}
-  .icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
-  .icon-btn:active{background:var(--bg)}
-  .icon-btn.on{background:var(--red-soft)}
-  .dir{height:36px;padding:0 12px;border-radius:18px;background:var(--red-soft);color:var(--red);font-weight:700;font-size:14px;white-space:nowrap;flex:0 0 auto}
+  .who{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin:18px 0 6px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .who img,.who .av{width:36px;height:36px;border-radius:50%;background:var(--red-soft);display:grid;place-items:center;flex:0 0 auto;object-fit:cover}
+  .who .t{flex:1;font-size:14px;line-height:1.4}
+  .who .t b{display:block;font-size:15px}
+  .who button{font-size:13px;color:var(--sub);padding:8px 10px;border-radius:10px}
+  .who .gbtn{flex:0 0 auto}
 
-  .search{position:relative;margin-top:8px}
-  .search input{
-    width:100%;height:44px;border:1px solid var(--line);border-radius:12px;
-    padding:0 40px 0 14px;background:#fff;outline:none;
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+  .cap{
+    position:relative;background:#fff;border-radius:22px;padding:18px 16px 16px;min-height:170px;
+    display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.04);
+    transition:transform .12s ease;overflow:hidden
   }
-  .search input:focus{border-color:var(--red)}
-  .search .clear{position:absolute;right:4px;top:4px;width:36px;height:36px;color:var(--sub);display:none}
-
-  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{
-    flex:0 0 auto;height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--line);
-    font-size:14px;background:#fff;color:var(--text);white-space:nowrap
-  }
-  .chip.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:500}
-  .chips.lv .chip{height:30px;font-size:13px;border-radius:8px;padding:0 11px}
-  .chips.lv .chip.on{background:#424242;border-color:#424242}
-
-  main{padding:10px 16px calc(100px + var(--safe-b))}
-  .result{font-size:13px;color:var(--sub);margin:2px 2px 8px}
-  .card{
-    background:var(--card);border-radius:16px;padding:14px 12px 14px 16px;margin-bottom:10px;
-    box-shadow:0 1px 2px rgba(0,0,0,.04);display:flex;gap:8px;align-items:flex-start
-  }
-  .card .body{flex:1;min-width:0}
-  .w-main{font-size:21px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
-  .w-sub{font-size:17px;margin-top:3px;word-break:keep-all;overflow-wrap:anywhere}
-  .w-sub.hidden{display:inline-block;padding:0 10px;background:var(--bg);border-radius:6px;color:var(--sub);font-size:14px}
-  .w-sub.hidden span{display:none}
-  .w-sub.hidden::after{content:"탭해서 뜻 보기"}
-  .w-memo{font-size:14px;color:var(--sub);margin-top:5px;word-break:keep-all}
-  .tags{margin-top:7px;display:flex;gap:4px;flex-wrap:wrap}
-  .tag{font-size:12px;color:var(--red);background:var(--red-soft);border-radius:6px;padding:1px 8px}
-  .tag.g{color:#666;background:var(--bg)}
-  .side{display:flex;flex-direction:column;gap:2px}
-  .side button{width:40px;height:40px;border-radius:10px;font-size:18px;display:grid;place-items:center}
-  .side button:active{background:var(--bg)}
-  .star{color:#c8c8c8}
-  .star.on{color:var(--red)}
-  .more{height:40px}
-
-  .empty{text-align:center;color:var(--sub);padding:60px 20px;font-size:15px}
-  .empty b{display:block;font-size:40px;margin-bottom:8px}
-
-  .fab{
-    position:fixed;right:20px;bottom:calc(24px + var(--safe-b));z-index:20;
-    width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;font-size:32px;
-    box-shadow:0 6px 16px rgba(239,64,74,.35);display:grid;place-items:center;line-height:1
-  }
-  .fab:active{transform:scale(.95)}
-  .totop{
-    position:fixed;left:20px;bottom:calc(30px + var(--safe-b));z-index:20;width:46px;height:46px;border-radius:50%;
-    background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:18px;display:none
-  }
-  .totop.show{display:grid;place-items:center}
-
-  .dim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;opacity:0;pointer-events:none;transition:.2s}
-  .dim.show{opacity:1;pointer-events:auto}
-  .sheet{
-    position:fixed;left:0;right:0;bottom:0;z-index:31;background:#fff;
-    border-radius:20px 20px 0 0;padding:10px 20px calc(20px + var(--safe-b));
-    transform:translateY(100%);transition:transform .25s ease;max-height:92vh;overflow-y:auto
-  }
-  .sheet.show{transform:translateY(0)}
-  .grab{width:40px;height:4px;border-radius:2px;background:#ddd;margin:0 auto 14px}
-  .sheet h2{font-size:18px;margin:0 0 14px}
-  .field{margin-bottom:12px}
-  .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
-  .field input,.field select,.field textarea{
-    width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;background:#fff
-  }
-  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--red)}
-  .field textarea{resize:none;height:66px}
-  .row{display:flex;gap:8px;align-items:center}
-  .row>*{flex:1;min-width:0}
-  .row .icon-btn{flex:0 0 44px;height:44px;border:1px solid var(--line)}
-  .btns{display:flex;gap:8px;margin-top:6px}
-  .btn{flex:1;height:50px;border-radius:12px;font-size:16px;font-weight:700}
-  .btn.pri{background:var(--red);color:#fff}
-  .btn.sec{background:var(--bg)}
-  .btn.del{flex:0 0 88px;background:#fff;border:1px solid var(--line);color:var(--red)}
-  .menu button{display:flex;width:100%;align-items:center;gap:12px;min-height:56px;font-size:16px;border-bottom:1px solid var(--line);text-align:left;padding:6px 0}
-  .menu button:last-child{border-bottom:0}
-  .menu small{display:block;color:var(--sub);font-size:13px}
-  .note{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
-
-  .toast{
-    position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translateX(-50%) translateY(20px);
-    background:#333;color:#fff;font-size:14px;padding:10px 18px;border-radius:20px;z-index:50;
-    opacity:0;transition:.2s;pointer-events:none;white-space:nowrap
-  }
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-  @media (min-width:640px){
-    header,main{max-width:600px;margin-left:auto;margin-right:auto}
-    .sheet{max-width:600px;margin:0 auto}
-  }
+  .cap:active{transform:scale(.97)}
+  .cap .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;margin-bottom:auto}
+  .cap h2{font-size:18px;margin:14px 0 2px;line-height:1.25}
+  .cap .vi{font-size:12px;color:var(--sub)}
+  .cap .st{font-size:13px;color:var(--text);margin-top:8px;min-height:20px}
+  .cap .lock{position:absolute;top:14px;right:14px;font-size:13px;color:var(--sub)}
+  .cap.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px;padding:16px}
+  .cap.wide .ic{margin:0}
+  .cap.wide h2{margin:0}
+  .c1 .ic{background:#fdecee}
+  .c2 .ic{background:#e8f3ff}
+  .c3 .ic{background:#fff4e0}
+  .soon{border:2px dashed #dedede;background:transparent;box-shadow:none;color:var(--sub);justify-content:center;align-items:center;text-align:center;font-size:14px}
+  .soon:active{transform:none}
+  .foot{text-align:center;color:#b5b5b5;font-size:12px;margin-top:22px}
+  @media (max-width:340px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="top">
-    <h1 class="title"><b>한베</b> 단어장<span class="count" id="count"></span></h1>
-    <button class="dir" id="dirBtn">한 → 베</button>
-    <button class="icon-btn" id="hideBtn" aria-label="뜻 가리기">🙈</button>
-    <button class="icon-btn" id="menuBtn" aria-label="설정">⚙️</button>
+<div class="hero">
+  <h1><b>수</b> & <b>유나</b></h1>
+  <p>우리 둘만의 앱 · Ứng dụng của riêng hai mình</p>
+
+  <div class="who" id="who"></div>
+
+  <div class="grid">
+    <a class="cap c1" href="words.html">
+      <div class="ic">📒</div>
+      <h2>한베 단어장</h2>
+      <div class="vi">Sổ từ vựng Hàn – Việt</div>
+      <div class="st" id="stWords"></div>
+    </a>
+    <a class="cap c2" href="places.html">
+      <span class="lock" id="lk1">🔒</span>
+      <div class="ic">🗺️</div>
+      <h2>우리의 장소</h2>
+      <div class="vi">Những nơi của chúng mình</div>
+      <div class="st" id="stPlaces"></div>
+    </a>
+    <a class="cap c3 wide" href="feedback.html">
+      <div class="ic">💌</div>
+      <div style="flex:1">
+        <h2>유나의 한마디</h2>
+        <div class="vi">Góp ý cho ứng dụng · 익명으로 남길 수 있어요</div>
+        <div class="st" id="stFb" style="margin-top:4px"></div>
+      </div>
+      <span class="lock" id="lk2" style="position:static">🔒</span>
+    </a>
+    <div class="cap soon wide">다음 캡슐 준비 중 · Sắp có thêm</div>
   </div>
 
-  <div class="search">
-    <input id="q" type="text" enterkeyhint="search" placeholder="한국어 또는 베트남어로 검색" autocomplete="off">
-    <button class="clear" id="qClear" aria-label="지우기">✕</button>
-  </div>
-
-  <div class="chips lv" id="lvChips"></div>
-  <div class="chips" id="catChips"></div>
-</header>
-
-<main>
-  <div class="result" id="result"></div>
-  <div id="list"></div>
-  <div class="more" id="more"></div>
-</main>
-
-<button class="totop" id="toTop" aria-label="맨 위로">↑</button>
-<button class="fab" id="addBtn" aria-label="단어 추가">+</button>
-
-<div class="dim" id="dim"></div>
-
-<div class="sheet" id="editSheet">
-  <div class="grab"></div>
-  <h2 id="editTitle">단어 추가</h2>
-  <div class="field">
-    <label>🇰🇷 한국어</label>
-    <div class="row">
-      <input id="fKo" placeholder="예: 감사합니다">
-      <button class="icon-btn" data-speak="ko" aria-label="한국어 발음">🔊</button>
-    </div>
-  </div>
-  <div class="field">
-    <label>🇻🇳 Tiếng Việt</label>
-    <div class="row">
-      <input id="fVi" placeholder="예: Cảm ơn" lang="vi">
-      <button class="icon-btn" data-speak="vi" aria-label="베트남어 발음">🔊</button>
-    </div>
-  </div>
-  <div class="field row">
-    <div><label>분류</label><select id="fCat"></select></div>
-    <div><label>급수</label><select id="fLv"><option value="">없음</option><option>초급</option><option>중급</option><option>고급</option></select></div>
-    <div><label>종류</label><select id="fT"><option value="w">단어</option><option value="p">구문</option></select></div>
-  </div>
-  <div class="field">
-    <label>메모 (발음, 쓰는 상황 등)</label>
-    <textarea id="fMemo" placeholder="예: 아내 부모님께는 Con cảm ơn ạ"></textarea>
-  </div>
-  <div class="btns">
-    <button class="btn del" id="delBtn">삭제</button>
-    <button class="btn sec" id="cancelBtn">취소</button>
-    <button class="btn pri" id="saveBtn">저장</button>
-  </div>
+  <div class="foot">단어장은 로그인 없이, 장소·한마디는 구글 로그인 후 사용해요</div>
 </div>
 
-<div class="sheet" id="menuSheet">
-  <div class="grab"></div>
-  <h2>설정 · 백업</h2>
-  <div class="menu">
-    <button id="exportBtn">💾 <span>백업 파일 내보내기<small>단어 전체를 파일로 저장</small></span></button>
-    <button id="copyBtn">📋 <span>텍스트로 복사<small>메모장·카톡에 붙여넣기용</small></span></button>
-    <button id="importBtn">📂 <span>백업 파일 불러오기<small>내보낸 파일을 합쳐서 불러옴</small></span></button>
-    <button id="restoreBtn">🔄 <span>기본 단어 다시 받기<small id="packInfo">지운 기본 단어를 되살림</small></span></button>
-    <button id="resetBtn">🗑️ <span>전체 삭제<small>되돌릴 수 없음</small></span></button>
-  </div>
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
-  <p class="note">단어는 이 기기의 브라우저에 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업 파일을 내보내 두세요. 앱을 업데이트해도 직접 추가·수정한 단어는 그대로 남아요.</p>
-  <div class="btns"><button class="btn sec" id="menuClose">닫기</button></div>
-</div>
-
-<div class="toast" id="toast"></div>
-
+<script src="config.js"></script>
+<script src="auth.js"></script>
 <script>
-(function(){
-  const KEY = 'hanbe-words-v1';
-  const PREF = 'hanbe-prefs-v1';
-  const META = 'hanbe-meta-v1';
-  const CATS = ['인사','일상','음식','가족','쇼핑','업무','감정','교통·여행','병원·건강','집·생활','날씨·자연','학교·공부','사회·뉴스','시간·숫자','기타'];
-  const LVS = ['전체','초급','중급','고급','💬 구문','★ 즐겨찾기','✏️ 내 단어'];
-  const PAGE = 60;
-
-  function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
-  function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('저장 공간이 부족해요'); } }
-  const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-
-  let words = load(KEY, []);
-  if(!Array.isArray(words)) words = [];
-  let prefs = Object.assign({dir:'ko', hide:false}, load(PREF, {}));
-  let meta = Object.assign({pack:0, removed:[]}, load(META, {}));
-  let lvF = '전체', catF = '전체', query = '', editingId = null, shown = PAGE, items = [];
-  const revealed = new Set();
-
+{
   const $ = s => document.querySelector(s);
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').trim();
-  const keyOf = w => norm(w.ko) + '|' + norm(w.vi);
-  const isBase = w => /^b\d+$/.test(w.id);
-  const fmt = n => n.toLocaleString('ko-KR');
+  const read = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
 
-  function toast(msg){
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+  // 단어장 개수 (로그인 불필요)
+  const words = read('hanbe-words-v1');
+  $('#stWords').textContent = Array.isArray(words) && words.length ? `${words.length.toLocaleString('ko-KR')}개 단어` : '오프라인에서도 사용';
+
+  function counts(){
+    const pl = read('su-yuna-places-cache'), fb = read('su-yuna-feedback-cache');
+    if(Array.isArray(pl)){
+      const v = pl.filter(p => p.type === 'visited').length;
+      $('#stPlaces').textContent = `가본 곳 ${v} · 가고 싶은 곳 ${pl.length - v}`;
+    }
+    if(Array.isArray(fb)){
+      const n = fb.filter(f => !(f.done === true || String(f.done).toLowerCase() === 'true')).length;
+      $('#stFb').textContent = fb.length ? (n ? `확인 안 한 글 ${n}개` : '모두 확인했어요') : '아직 남긴 글이 없어요';
+    }
   }
 
-  function armed(btn, label, html){
-    if(btn.dataset.armed === '1'){ clearTimeout(btn._t); btn.dataset.armed=''; btn.innerHTML = btn._orig; return true; }
-    btn._orig = btn.innerHTML; btn.dataset.armed = '1';
-    if(html) btn.innerHTML = '⚠️ ' + label; else btn.textContent = label;
-    btn._t = setTimeout(()=>{ btn.dataset.armed=''; btn.innerHTML = btn._orig; }, 3000);
-    return false;
-  }
-
-  function speak(text, lang){
-    if(!text) return;
-    if(!('speechSynthesis' in window)){ toast('이 기기는 음성 읽기를 지원하지 않아요'); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/\(.*?\)/g,'').split(' / ')[0]);
-    u.lang = lang === 'vi' ? 'vi-VN' : 'ko-KR';
-    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang));
-    if(v) u.voice = v;
-    u.rate = 0.9;
-    speechSynthesis.speak(u);
-  }
-
-  // ---- 기본 단어(words.json) 합치기: 직접 추가·수정한 단어는 건드리지 않음 ----
-  function mergePack(d, force){
-    if(!d || !Array.isArray(d.words)) return 0;
-    if(!force && d.v <= meta.pack) return 0;
-    const ids = new Set(words.map(w => w.id));
-    const keys = new Set(words.map(keyOf));
-    const removed = new Set(force ? [] : meta.removed);
-    let added = 0;
-    d.words.forEach(r => {
-      const [id, ko, vi, memo, cat, lv, t] = r;
-      const w = {id, ko, vi, memo:memo||'', cat:cat||'기타', lv:lv||'', t:t||'w', star:false, created: 1e7 - parseInt(id.slice(1),10)};
-      if(ids.has(id) || removed.has(id) || keys.has(keyOf(w))) return;
-      words.push(w); ids.add(id); keys.add(keyOf(w)); added++;
-    });
-    if(force) meta.removed = [];
-    meta.pack = Math.max(meta.pack, d.v); meta.packName = d.name || ''; meta.packCount = d.words.length;
-    save(KEY, words); save(META, meta);
-    return added;
-  }
-  async function fetchPack(force){
+  async function refreshCounts(){
     try{
-      const r = await fetch('words.json', {cache:'no-cache'});
-      if(!r.ok) throw 0;
-      const d = await r.json();
-      const n = mergePack(d, force);
-      if(n){ render(); if(meta.pack > 1 || force) toast(`기본 단어 ${fmt(n)}개를 받았어요`); }
-      else if(force) toast('새로 받을 단어가 없어요');
-      updatePackInfo();
-    }catch(e){ if(force) toast('인터넷 연결을 확인해 주세요'); }
-  }
-  function updatePackInfo(){
-    $('#packInfo').textContent = meta.packName ? `${meta.packName} · ${fmt(meta.packCount||0)}개` : '지운 기본 단어를 되살림';
+      const [pl, fb] = await Promise.all([Auth.api('places.list'), Auth.api('feedback.list')]);
+      localStorage.setItem('su-yuna-places-cache', JSON.stringify(pl));
+      localStorage.setItem('su-yuna-feedback-cache', JSON.stringify(fb));
+      counts();
+    }catch(e){}
   }
 
-  // ---- 화면 ----
-  function chip(label, on){ return `<button class="chip ${on?'on':''}" data-c="${esc(label)}">${esc(label)}</button>`; }
-  function renderChips(){
-    $('#lvChips').innerHTML = LVS.map(c => chip(c, c===lvF)).join('');
-    $('#catChips').innerHTML = ['전체'].concat(CATS).map(c => chip(c==='전체'?'전체 분류':c, c===catF)).join('');
-  }
-
-  function filterWords(){
-    const q = norm(query);
-    return words.filter(w => {
-      const t = w.t || 'w';
-      if(lvF === '초급' || lvF === '중급' || lvF === '고급'){ if(w.lv !== lvF || t !== 'w') return false; }
-      else if(lvF === '💬 구문'){ if(t !== 'p') return false; }
-      else if(lvF === '★ 즐겨찾기'){ if(!w.star) return false; }
-      else if(lvF === '✏️ 내 단어'){ if(isBase(w)) return false; }
-      if(catF !== '전체' && w.cat !== catF) return false;
-      if(q && !(norm(w.ko).includes(q) || norm(w.vi).includes(q) || norm(w.memo).includes(q))) return false;
-      return true;
-    }).sort((a,b) => b.created - a.created);
-  }
-
-  function cardHTML(w){
-    const ko = prefs.dir === 'ko';
-    const main = ko ? w.ko : w.vi, sub = ko ? w.vi : w.ko;
-    const hidden = prefs.hide && !revealed.has(w.id);
-    const tags = [`<span class="tag">${esc(w.cat||'기타')}</span>`];
-    if(w.lv) tags.push(`<span class="tag g">${esc(w.lv)}</span>`);
-    if(w.t === 'p') tags.push(`<span class="tag g">구문</span>`);
-    return `<div class="card" data-id="${esc(w.id)}">
-      <div class="body">
-        <div class="w-main" lang="${ko?'ko':'vi'}">${esc(main)}</div>
-        <div class="w-sub ${hidden?'hidden':''}" lang="${ko?'vi':'ko'}" data-act="reveal"><span>${esc(sub)}</span></div>
-        ${w.memo ? `<div class="w-memo">${esc(w.memo)}</div>` : ''}
-        <div class="tags">${tags.join('')}</div>
-      </div>
-      <div class="side">
-        <button class="star ${w.star?'on':''}" data-act="star" aria-label="즐겨찾기">${w.star?'★':'☆'}</button>
-        <button data-act="say" aria-label="베트남어 발음">🔊</button>
-      </div>
-    </div>`;
-  }
-
-  function render(reset){
-    if(reset !== false) shown = PAGE;
-    $('#count').textContent = fmt(words.length) + '개';
-    $('#dirBtn').textContent = prefs.dir === 'ko' ? '한 → 베' : '베 → 한';
-    $('#hideBtn').classList.toggle('on', prefs.hide);
-    $('#hideBtn').textContent = prefs.hide ? '🙈' : '👀';
-    $('#qClear').style.display = query ? 'block' : 'none';
-
-    items = filterWords();
-    $('#result').textContent = (lvF==='전체' && catF==='전체' && !query) ? '' : `${fmt(items.length)}개 찾음`;
-    if(!items.length){
-      $('#list').innerHTML = `<div class="empty"><b>📒</b>${words.length ? '찾는 단어가 없어요' : '단어를 불러오는 중이에요<br>오른쪽 아래 + 버튼으로 직접 추가할 수도 있어요'}</div>`;
+  function renderWho(u){
+    const w = $('#who');
+    $('#lk1').style.display = $('#lk2').style.display = u ? 'none' : '';
+    if(!Auth.configured){
+      w.innerHTML = `<div class="av">⚙️</div><div class="t"><b>구글 연결 설정 전</b>안내서대로 config.js를 채우면 로그인이 생겨요</div>`;
       return;
     }
-    $('#list').innerHTML = items.slice(0, shown).map(cardHTML).join('');
-  }
-  function renderMore(){
-    if(shown >= items.length) return;
-    const from = shown; shown += PAGE;
-    $('#list').insertAdjacentHTML('beforeend', items.slice(from, shown).map(cardHTML).join(''));
-  }
-
-  // ---- 시트 ----
-  function openSheet(id){ $('#dim').classList.add('show'); $(id).classList.add('show'); }
-  function closeSheets(){ $('#dim').classList.remove('show'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show')); if(document.activeElement) document.activeElement.blur(); }
-
-  function openEdit(id){
-    editingId = id || null;
-    const w = id ? words.find(x => x.id === id) : null;
-    $('#editTitle').textContent = w ? '단어 수정' : '단어 추가';
-    $('#fKo').value = w ? w.ko : '';
-    $('#fVi').value = w ? w.vi : '';
-    $('#fMemo').value = w ? (w.memo||'') : '';
-    $('#fCat').value = w ? (CATS.includes(w.cat) ? w.cat : '기타') : (catF !== '전체' ? catF : '일상');
-    $('#fLv').value = w ? (w.lv||'') : '';
-    $('#fT').value = w ? (w.t||'w') : (lvF === '💬 구문' ? 'p' : 'w');
-    $('#delBtn').style.display = w ? 'block' : 'none';
-    openSheet('#editSheet');
-    if(!w) setTimeout(()=>$('#fKo').focus(), 260);
-  }
-
-  function saveEdit(){
-    const ko = $('#fKo').value.trim(), vi = $('#fVi').value.trim();
-    if(!ko || !vi){ toast('한국어와 베트남어를 모두 입력해 주세요'); return; }
-    const data = {ko, vi, memo:$('#fMemo').value.trim(), cat:$('#fCat').value, lv:$('#fLv').value, t:$('#fT').value};
-    if(editingId){
-      Object.assign(words.find(x => x.id === editingId), data); toast('수정했어요');
+    if(u){
+      w.innerHTML = `${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : '<div class="av">🙂</div>'}
+        <div class="t"><b>${esc(u.name)} 님, 반가워요</b>${esc(u.email)}</div><button id="out">로그아웃</button>`;
+      $('#out').onclick = () => Auth.signOut();
+      counts(); refreshCounts();
     }else{
-      words.push({id:uid(), ...data, star:false, created:Date.now()}); toast('추가했어요');
-    }
-    save(KEY, words); closeSheets(); render();
-  }
-
-  // ---- 백업 ----
-  function exportData(){
-    const blob = new Blob([JSON.stringify({app:'hanbe', version:2, exported:new Date().toISOString(), words}, null, 1)], {type:'application/json'});
-    const d = new Date(), name = `한베단어장_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
-    let file = null; try{ file = new File([blob], name, {type:'application/json'}); }catch(e){}
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
-      navigator.share({files:[file], title:'한베 단어장 백업'}).catch(()=>{});
-    }else{
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+      w.innerHTML = `<div class="t"><b>로그인</b>장소·한마디를 보려면</div><div class="gbtn" id="gbtn"></div>`;
+      Auth.renderButton($('#gbtn'));
     }
   }
 
-  function importData(file){
-    const r = new FileReader();
-    r.onload = () => {
-      try{
-        const data = JSON.parse(r.result);
-        const list = Array.isArray(data) ? data : data.words;
-        if(!Array.isArray(list)) throw 0;
-        const keys = new Set(words.map(keyOf)), ids = new Set(words.map(w => w.id));
-        let added = 0;
-        list.forEach(w => {
-          if(!w || !w.ko || !w.vi) return;
-          const n = {ko:String(w.ko), vi:String(w.vi), memo:String(w.memo||''), cat:CATS.includes(w.cat)?w.cat:'기타',
-                     lv:['초급','중급','고급'].includes(w.lv)?w.lv:'', t:w.t==='p'?'p':'w', star:!!w.star,
-                     created:Number(w.created)||Date.now()};
-          n.id = (w.id && !ids.has(String(w.id))) ? String(w.id) : uid();
-          if(keys.has(keyOf(n))) return;
-          keys.add(keyOf(n)); ids.add(n.id); words.push(n); added++;
-        });
-        save(KEY, words); closeSheets(); render();
-        toast(`${fmt(added)}개 단어를 불러왔어요`);
-      }catch(e){ toast('백업 파일 형식이 맞지 않아요'); }
-    };
-    r.readAsText(file);
-  }
-
-  // ---- 이벤트 ----
-  $('#fCat').innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
-
-  $('#dirBtn').addEventListener('click', () => { prefs.dir = prefs.dir === 'ko' ? 'vi' : 'ko'; save(PREF, prefs); revealed.clear(); render(); });
-  $('#hideBtn').addEventListener('click', () => { prefs.hide = !prefs.hide; save(PREF, prefs); revealed.clear(); render(); toast(prefs.hide ? '뜻 가리기 켜짐' : '뜻 가리기 꺼짐'); });
-
-  let qt; $('#q').addEventListener('input', e => { query = e.target.value; clearTimeout(qt); qt = setTimeout(render, 150); });
-  $('#qClear').addEventListener('click', () => { query=''; $('#q').value=''; render(); });
-  $('#lvChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; lvF = b.dataset.c; renderChips(); render(); window.scrollTo(0,0); });
-  $('#catChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; catF = b.dataset.c === '전체 분류' ? '전체' : b.dataset.c; renderChips(); render(); window.scrollTo(0,0); });
-
-  $('#list').addEventListener('click', e => {
-    const card = e.target.closest('.card'); if(!card) return;
-    const id = card.dataset.id, w = words.find(x => x.id === id); if(!w) return;
-    const act = e.target.closest('[data-act]'), a = act && act.dataset.act;
-    if(a === 'reveal' && prefs.hide && !revealed.has(id)){ revealed.add(id); act.classList.remove('hidden'); return; }
-    if(a === 'star'){ w.star = !w.star; save(KEY, words); act.classList.toggle('on', w.star); act.textContent = w.star ? '★' : '☆'; return; }
-    if(a === 'say'){ speak(w.vi, 'vi'); return; }
-    openEdit(id);
-  });
-
-  $('#addBtn').addEventListener('click', () => openEdit(null));
-  $('#saveBtn').addEventListener('click', saveEdit);
-  $('#cancelBtn').addEventListener('click', closeSheets);
-  $('#dim').addEventListener('click', closeSheets);
-  $('#delBtn').addEventListener('click', () => {
-    if(!editingId || !armed($('#delBtn'), '한번 더')) return;
-    const w = words.find(x => x.id === editingId);
-    if(w && isBase(w)){ meta.removed.push(w.id); save(META, meta); }
-    words = words.filter(x => x.id !== editingId); save(KEY, words); closeSheets(); render(false); toast('삭제했어요');
-  });
-  document.querySelectorAll('[data-speak]').forEach(b => b.addEventListener('click', () => {
-    const lang = b.dataset.speak; speak(lang==='vi' ? $('#fVi').value : $('#fKo').value, lang);
-  }));
-
-  $('#menuBtn').addEventListener('click', () => openSheet('#menuSheet'));
-  $('#menuClose').addEventListener('click', closeSheets);
-  $('#exportBtn').addEventListener('click', exportData);
-  $('#copyBtn').addEventListener('click', () => {
-    const txt = filterWords().map(w => `${w.ko} - ${w.vi}${w.memo?' ('+w.memo+')':''}`).join('\n');
-    try{ navigator.clipboard.writeText(txt).then(()=>toast(`${fmt(items.length)}개 복사했어요`), ()=>toast('복사가 안 되는 환경이에요')); }catch(e){ toast('복사가 안 되는 환경이에요'); }
-  });
-  $('#importBtn').addEventListener('click', () => $('#importFile').click());
-  $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if(f) importData(f); e.target.value=''; });
-  $('#restoreBtn').addEventListener('click', () => { closeSheets(); fetchPack(true); });
-  $('#resetBtn').addEventListener('click', () => {
-    if(!armed($('#resetBtn'), '<span>한 번 더 누르면 전체 삭제<small>3초 안에 다시 누르세요</small></span>', true)) return;
-    words = []; meta.removed = []; save(KEY, words); save(META, meta); closeSheets(); render(); toast('모두 삭제했어요. 기본 단어는 설정에서 다시 받을 수 있어요');
-  });
-
-  // 스크롤: 60개씩 더 보여주기 + 맨 위로 버튼
-  if('IntersectionObserver' in window){
-    const io = new IntersectionObserver(es => { if(es[0].isIntersecting) renderMore(); }, {rootMargin:'600px'});
-    io.observe($('#more'));
-  }
-  window.addEventListener('scroll', () => { $('#toTop').classList.toggle('show', window.scrollY > 1200); }, {passive:true});
-  $('#toTop').addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
-
-  if('speechSynthesis' in window) speechSynthesis.getVoices();
-
-  renderChips(); render(); updatePackInfo();
-  fetchPack(false);
+  Auth.onChange(renderWho);
+  renderWho(Auth.user());
 
   if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
-})();
+}
 </script>
 </body>
 </html>

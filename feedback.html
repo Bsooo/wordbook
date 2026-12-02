@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>유나의 한마디 · 수 & 유나</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .write{background:#fff;border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .write h2{font-size:17px;margin:0}
+  .write .vi{font-size:13px;color:var(--sub);margin:2px 0 10px}
+  .write textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:none;outline:none}
+  .write .opt{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
+  .chk input{width:22px;height:22px;accent-color:var(--red)}
+  .write .btn{flex:0 0 120px;height:46px}
+  .len{font-size:12px;color:#b5b5b5;text-align:right;margin-top:4px}
+  .filters{display:flex;gap:6px;margin:18px 0 10px}
+  .filters button{height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--line);background:#fff;font-size:14px}
+  .filters button.on{background:var(--red);border-color:var(--red);color:#fff}
+  .fb .txt{font-size:16px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+  .fb .meta{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+  .fb.done{opacity:.6}
+  .fb .reply{margin-top:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;white-space:pre-wrap;word-break:keep-all}
+  .fb .reply b{font-size:12px;color:var(--red);display:block;margin-bottom:2px}
+  .fb .acts{display:flex;gap:6px;margin-top:10px}
+  .fb .acts button{height:36px;padding:0 12px;border-radius:10px;background:var(--bg);font-size:14px}
+  .fb .acts .x{margin-left:auto;color:var(--red);background:#fff;border:1px solid var(--line)}
+  .rbox{margin-top:10px;display:none}
+  .rbox.show{display:block}
+  .rbox textarea{width:100%;height:70px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;outline:none}
+  .rbox .btns .btn{height:42px;font-size:15px}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <a class="back" href="index.html">‹ 홈</a>
+  <h1>유나의 한마디<small id="cnt"></small></h1>
+</div>
+
+<div class="wrap">
+  <div id="main"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<script>
+{
+  const CACHE = 'su-yuna-feedback-cache';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isDone = f => f.done === true || String(f.done).toLowerCase() === 'true';
+  let items = (() => { try{ return JSON.parse(localStorage.getItem(CACHE)) || []; }catch(e){ return []; } })();
+  let filter = 'all', built = false;
+
+  function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
+  function cache(){ try{ localStorage.setItem(CACHE, JSON.stringify(items)); }catch(e){} }
+  function when(iso){
+    const d = new Date(iso); if(isNaN(d)) return String(iso||'');
+    return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function gate(){
+    built = false;
+    if(!Auth.configured){ $('#main').innerHTML = `<div class="gate"><b>⚙️</b><p>구글 연결 설정 전이에요.<br>안내서대로 config.js를 채우면 사용할 수 있어요.</p></div>`; return false; }
+    if(!Auth.user()){
+      $('#main').innerHTML = `<div class="gate"><b>💌</b><p>우리 둘만 보는 공간이에요.<br>Đăng nhập bằng Google để viết góp ý.</p><div class="gbtn" id="gbtn"></div></div>`;
+      Auth.renderButton($('#gbtn')); return false;
+    }
+    return true;
+  }
+
+  function build(){
+    if(built) return; built = true;
+    $('#main').innerHTML = `
+      <div class="write">
+        <h2>앱에 바라는 점을 편하게 남겨 주세요</h2>
+        <div class="vi">Hãy góp ý thoải mái về ứng dụng nhé. Có thể viết bằng tiếng Việt.</div>
+        <textarea id="txt" maxlength="2000" placeholder="불편한 점, 추가했으면 하는 기능, 틀린 단어 등&#10;Điều bất tiện, tính năng muốn thêm, từ sai…"></textarea>
+        <div class="len" id="len">0 / 2000</div>
+        <div class="opt">
+          <label class="chk"><input type="checkbox" id="anon" checked> 익명으로 남기기 · Ẩn danh</label>
+          <button class="btn pri" id="send">보내기 · Gửi</button>
+        </div>
+      </div>
+      <div class="filters" id="filters">
+        <button data-f="all" class="on">전체</button>
+        <button data-f="new">확인 전</button>
+        <button data-f="done">확인 완료</button>
+      </div>
+      <div id="list"></div>`;
+    $('#txt').oninput = e => { $('#len').textContent = `${e.target.value.length} / 2000`; };
+    $('#send').onclick = send;
+    $('#filters').onclick = e => { const b = e.target.closest('button'); if(!b) return; filter = b.dataset.f; document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+    $('#list').onclick = onList;
+  }
+
+  function render(){
+    if(!built) return;
+    const n = items.filter(f => !isDone(f)).length;
+    $('#cnt').textContent = items.length ? `확인 전 ${n}` : '';
+    const list = items.filter(f => filter === 'all' || (filter === 'done') === isDone(f))
+      .sort((a,b) => String(b.created).localeCompare(String(a.created)));
+    if(!list.length){ $('#list').innerHTML = `<div class="empty"><b>💌</b>${items.length ? '해당하는 글이 없어요' : '아직 남긴 글이 없어요<br>Chưa có góp ý nào'}</div>`; return; }
+    $('#list').innerHTML = list.map(f => `
+      <div class="card fb ${isDone(f)?'done':''}" data-id="${esc(f.id)}">
+        <div class="txt">${esc(f.text)}</div>
+        <div class="meta"><span class="tag ${f.author==='익명'?'g':''}">${esc(f.author||'익명')}</span><span>${esc(when(f.created))}</span>${isDone(f)?'<span class="tag">확인 완료</span>':''}</div>
+        ${f.reply ? `<div class="reply"><b>답장 · Trả lời</b>${esc(f.reply)}</div>` : ''}
+        <div class="acts">
+          <button data-a="done">${isDone(f) ? '확인 취소' : '✓ 확인'}</button>
+          <button data-a="reply">${f.reply ? '답장 수정' : '답장'}</button>
+          <button data-a="del" class="x">삭제</button>
+        </div>
+        <div class="rbox"><textarea maxlength="2000" placeholder="답장 쓰기 · Viết trả lời">${esc(f.reply||'')}</textarea>
+          <div class="btns"><button class="btn sec" data-a="rcancel">취소</button><button class="btn pri" data-a="rsave">답장 저장</button></div></div>
+      </div>`).join('');
+  }
+
+  async function load(){
+    if(!gate()) return;
+    build(); render();
+    try{ items = await Auth.api('feedback.list'); cache(); render(); }
+    catch(e){ toast(Auth.message(e)); if(!Auth.user()) gate(); }
+  }
+
+  async function send(){
+    const text = $('#txt').value.trim();
+    if(!text){ toast('내용을 적어 주세요 · Hãy viết nội dung'); return; }
+    const b = $('#send'); b.disabled = true;
+    try{
+      const rec = await Auth.api('feedback.add', {text, anon:$('#anon').checked});
+      items.push(rec); cache(); $('#txt').value = ''; $('#len').textContent = '0 / 2000'; render();
+      toast('고마워요! 잘 받았어요 · Cảm ơn em!');
+    }catch(e){ toast(Auth.message(e)); if(!Auth.user()) gate(); }
+    b.disabled = false;
+  }
+
+  async function onList(e){
+    const c = e.target.closest('.card'); const a = e.target.closest('[data-a]'); if(!c || !a) return;
+    const f = items.find(x => x.id === c.dataset.id); if(!f) return;
+    const act = a.dataset.a;
+    try{
+      if(act === 'done'){ const v = !isDone(f); await Auth.api('feedback.update', {id:f.id, done:v}); f.done = v; cache(); render(); }
+      if(act === 'reply'){ c.querySelector('.rbox').classList.add('show'); c.querySelector('.rbox textarea').focus(); }
+      if(act === 'rcancel'){ c.querySelector('.rbox').classList.remove('show'); }
+      if(act === 'rsave'){ const r = c.querySelector('.rbox textarea').value.trim(); await Auth.api('feedback.update', {id:f.id, reply:r}); f.reply = r; cache(); render(); toast('답장을 남겼어요'); }
+      if(act === 'del'){
+        if(a.dataset.armed !== '1'){ a.dataset.armed = '1'; a.textContent = '한번 더'; setTimeout(() => { a.dataset.armed = ''; a.textContent = '삭제'; }, 3000); return; }
+        await Auth.api('feedback.delete', {id:f.id}); items = items.filter(x => x.id !== f.id); cache(); render(); toast('삭제했어요');
+      }
+    }catch(err){ toast(Auth.message(err)); }
+  }
+
+  Auth.onChange(u => { if(u) load(); else gate(); });
+  load();
+}
+</script>
+</body>
+</html>
